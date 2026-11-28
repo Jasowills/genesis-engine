@@ -1,7 +1,7 @@
-import { Canvas } from '@react-three/fiber';
-import { useMemo } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
 import { displayColour } from './palette';
-import { framedCamera, sceneBounds } from './bounds';
+import { framedCamera, sceneBounds, type SceneBounds } from './bounds';
 import type { SceneNode, SceneSnapshot, Vec3 } from './types';
 
 export interface RenderCapability {
@@ -59,17 +59,34 @@ interface SceneProps {
   transforms: Record<string, Vec3>;
 }
 
+function CameraRig({ bounds, fov }: { bounds: SceneBounds | null; fov: number }) {
+  const camera = useThree((state) => state.camera);
+  const width = useThree((state) => state.size.width);
+  const height = useThree((state) => state.size.height);
+  useEffect(() => {
+    const pose = framedCamera(bounds, width / Math.max(height, 1), fov);
+    camera.position.set(...pose.position);
+    camera.near = pose.near;
+    camera.far = pose.far;
+    if ('fov' in camera) {
+      camera.fov = pose.fov;
+    }
+    camera.updateProjectionMatrix();
+    camera.lookAt(...pose.target);
+  }, [camera, bounds, width, height, fov]);
+  return null;
+}
+
 export function Scene({ snapshot, selectedId, transforms }: SceneProps) {
   const capability = useMemo(probeRenderCapability, []);
-  const camera = useMemo(
-    () => framedCamera(
-      sceneBounds(snapshot.nodes.map((node) => ({
-        ...node,
-        translation: transforms[node.id] ?? node.translation,
-      }))),
-    ),
+  const bounds = useMemo(
+    () => sceneBounds(snapshot.nodes.map((node) => ({
+      ...node,
+      translation: transforms[node.id] ?? node.translation,
+    }))),
     [snapshot.nodes, transforms],
   );
+  const initialCamera = useMemo(() => framedCamera(bounds, 1.6, 50), [bounds]);
 
   if (!capability.webgl2) {
     return (
@@ -86,9 +103,14 @@ export function Scene({ snapshot, selectedId, transforms }: SceneProps) {
   return (
     <section className="viewport" aria-label="3D viewport">
       <Canvas
-        camera={{ position: camera.position, fov: 50, near: camera.near, far: camera.far }}
-        onCreated={({ camera: active }) => active.lookAt(...camera.target)}
+        camera={{
+          position: initialCamera.position,
+          fov: initialCamera.fov,
+          near: initialCamera.near,
+          far: initialCamera.far,
+        }}
       >
+        <CameraRig bounds={bounds} fov={50} />
         <color attach="background" args={['#0b1020']} />
         {snapshot.nodes.map((node) => (
           <MeshNode

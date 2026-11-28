@@ -335,7 +335,10 @@ fn roof_angle_and_height_without_shape_are_recorded() -> CoreResult<()> {
     let features = import_osm_geojson(&data, &source(), &crs())?;
     let meshes = generate_building_volumes_with_origin(&features, &source(), 42, origin)?;
     assert_eq!(meshes[0].parameters["roof_angle"], "45");
-    assert_eq!(meshes[0].parameters["roof_height_source"], "osm:roof:angle");
+    assert_eq!(
+        meshes[0].parameters["roof_height_source"],
+        "osm:roof:angle(degrees)"
+    );
     assert!(
         meshes[0]
             .provenance
@@ -383,5 +386,28 @@ fn roof_shapes_are_golden_and_honestly_sourced() -> CoreResult<()> {
     let mut mesh = sourced[0].clone();
     mesh.indices[0] = 999;
     assert!(genesis_core::verify_mesh(&mesh).is_err());
+    Ok(())
+}
+
+#[test]
+fn invalid_roof_angles_and_flat_height_tags_are_honest() -> CoreResult<()> {
+    use genesis_core::generate_building_volumes_with_origin;
+    let origin = [3.348, 6.5985];
+    for angle in ["180", "90", "-5"] {
+        let data = roof_fixture_with("gabled", None, Some(angle));
+        let features = import_osm_geojson(&data, &source(), &crs())?;
+        let meshes = generate_building_volumes_with_origin(&features, &source(), 42, origin)?;
+        let height: f64 = meshes[0].parameters["roof_height_m"].parse().unwrap();
+        assert!(
+            height > 0.0,
+            "invalid angle {angle} must not invert the roof"
+        );
+    }
+    let data = roof_fixture_with("flat", Some("3"), None);
+    let features = import_osm_geojson(&data, &source(), &crs())?;
+    let meshes = generate_building_volumes_with_origin(&features, &source(), 42, origin)?;
+    assert_eq!(meshes[0].parameters["roof_height_m"], "0.000");
+    assert!(meshes[0].parameters["roof_height_source"].contains("not_applied"));
+    assert_eq!(meshes[0].parameters["roof_source_kind"], "sourced_shape");
     Ok(())
 }

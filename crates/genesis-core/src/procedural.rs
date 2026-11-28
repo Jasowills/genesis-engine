@@ -208,11 +208,14 @@ fn roof_for(feature: &OsmFeature, seed: u64, height: f64) -> (RoofShape, f64, St
         .get("roof:height")
         .and_then(|value| value.parse::<f64>().ok())
         .filter(|value| value.is_finite() && *value > 0.0);
+    // OSM roof:angle is in DEGREES. Reject non-finite, zero and >= 90
+    // values: the tangent would be negative or unbounded and invert the roof.
     let sourced_angle = feature
         .tags
         .get("roof:angle")
         .and_then(|value| value.parse::<f64>().ok())
-        .filter(|value| value.is_finite() && *value > 0.0);
+        .filter(|value| value.is_finite() && *value > 0.0 && *value < 90.0);
+    let angle_height = |angle: f64, span: f64| (span / 2.0) * ((angle / 2.0).to_radians().tan());
     if tagged.is_none() {
         let mut rng = object_rng(seed, &format!("{}:roof", feature.source_feature_id));
         let inferred = match rng.random_range(0..4) {
@@ -222,7 +225,7 @@ fn roof_for(feature: &OsmFeature, seed: u64, height: f64) -> (RoofShape, f64, St
             _ => RoofShape::Flat,
         };
         let inferred_height = sourced_angle
-            .map(|angle| (height / 2.0) * (angle / 2.0).tan())
+            .map(|angle| angle_height(angle, height))
             .unwrap_or((height * 0.25).max(1.0));
         let source = if sourced_angle.is_some() {
             "osm:roof:angle"
@@ -243,13 +246,24 @@ fn roof_for(feature: &OsmFeature, seed: u64, height: f64) -> (RoofShape, f64, St
             .to_string(),
         );
     }
+    if shape == RoofShape::Flat {
+        // A flat roof has no raised geometry; do not claim a sourced height was
+        // applied. The raw tag is still recorded separately for transparency.
+        let source = if sourced_height.is_some() {
+            "flat_roof:height_tag_not_applied"
+        } else {
+            "flat_roof:no_raised_geometry"
+        };
+        return (shape, 0.0, source.to_string(), "sourced_shape".to_string());
+    }
     let roof_height = sourced_height
-        .or_else(|| sourced_angle.map(|angle| (height / 2.0) * (angle / 2.0).tan()))
-        .unwrap_or(height * 0.25);
+        .or_else(|| sourced_angle.map(|angle| angle_height(angle, height)))
+        .unwrap_or(height * 0.25)
+        .max(0.1);
     let source = if sourced_height.is_some() {
         "osm:roof:height"
     } else if sourced_angle.is_some() {
-        "osm:roof:angle"
+        "osm:roof:angle(degrees)"
     } else {
         "procedural:height*0.25"
     };

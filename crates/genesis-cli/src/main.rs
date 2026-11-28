@@ -141,7 +141,6 @@ fn fixture_attribution(bytes: &[u8]) -> Result<String, String> {
 /// passes the lawful-source gate inside Core before any geometry is emitted.
 fn load_layers(
     dir: &Path,
-    project: &Path,
     project_source: &SourceDescriptor,
     seed: u64,
 ) -> Result<(Vec<GeneratedGeometry>, Vec<SourceDescriptor>), String> {
@@ -182,13 +181,6 @@ fn load_layers(
         generate_vegetation(&vegetation_bytes, &vegetation_source).map_err(|e| e.to_string())?,
     );
 
-    let metadata = project.join("metadata");
-    std::fs::create_dir_all(&metadata).map_err(|e| e.to_string())?;
-    std::fs::write(
-        metadata.join("layer_sources.json"),
-        serde_json::to_vec_pretty(&registered_sources).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())?;
     apply_run_metadata(&mut meshes, seed, "layers-v0.1");
     Ok((meshes, registered_sources))
 }
@@ -199,26 +191,29 @@ fn register_layer_objects(
     project: &Path,
     meshes: &mut [GeneratedGeometry],
     sources: &[SourceDescriptor],
-) -> Result<(), String> {
-    let path = project.join("worlds/world.json");
+) -> Result<WorldIr, String> {
     let mut world = load_ir(project)?;
-    let existing: BTreeSet<String> = world
-        .layers
-        .iter()
-        .flat_map(|layer| layer.objects.iter())
-        .map(|object| object.id.to_string())
-        .collect();
+    if world.layers.is_empty() {
+        return Err("world has no layer to hold generated objects".to_string());
+    }
     let by_id: std::collections::BTreeMap<String, &SourceDescriptor> = sources
         .iter()
         .map(|source| (source.id.clone(), source))
         .collect();
-    let mut added = 0;
+    let object_by_id: std::collections::BTreeMap<String, usize> = world
+        .layers
+        .iter()
+        .enumerate()
+        .flat_map(|(layer_index, layer)| {
+            layer
+                .objects
+                .iter()
+                .enumerate()
+                .map(move |(index, object)| (object.id.to_string(), layer_index * 100_000 + index))
+        })
+        .collect();
     for mesh in meshes.iter_mut() {
         let id = mesh.asset_id.to_string();
-        if existing.contains(&id) {
-            mesh.source_object_ids = vec![mesh.asset_id.clone()];
-            continue;
-        }
         let source = by_id
             .get(mesh.provenance.source_id.as_str())
             .ok_or_else(|| {
@@ -236,26 +231,49 @@ fn register_layer_objects(
             geographic_position: [mesh.origin_lon_lat[0], mesh.origin_lon_lat[1], 0.0],
             local_position: [0.0, 0.0, 0.0],
             evidence: mesh.evidence,
-            provenance,
+            provenance: provenance.clone(),
             dimensions: Default::default(),
             generation_seed: Some(mesh.generation_seed),
             dependencies: Vec::new(),
             validation_state: Default::default(),
             payloads: Vec::new(),
         };
-        if let Some(layer) = world.layers.first_mut() {
-            layer.objects.push(object);
-            added += 1;
+        if let Some(position) = object_by_id.get(&id) {
+            let layer_index = position / 100_000;
+            let object_index = position % 100_000;
+            let existing_object = &mut world.layers[layer_index].objects[object_index];
+            existing_object.generation_seed = Some(mesh.generation_seed);
+            existing_object.provenance = provenance;
+            existing_object.evidence = mesh.evidence;
+        } else {
+            world.layers[0].objects.push(object);
         }
     }
-    if added > 0 {
-        std::fs::write(
-            &path,
-            serde_json::to_vec_pretty(&world).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
-    }
-    Ok(())
+    Ok(world)
+}
+
+/// Write a JSON document atomically inside the project, refusing symlinks.
+fn write_project_json(
+    project: &Path,
+    relative: &str,
+    value: &impl serde::Serialize,
+) -> Result<(), String> {
+    let target = project.join(relative);
+    assert_no_symlink(project, &target)?;
+    let directory = target.parent().ok_or("target has no parent")?;
+    std::fs::create_dir_all(directory).map_err(|e| e.to_string())?;
+    assert_no_symlink(project, &target)?;
+    let temporary = directory.join(format!(
+        ".{}.{}.tmp",
+        target
+            .file_name()
+            .and_then(|v| v.to_str())
+            .unwrap_or("file"),
+        std::process::id()
+    ));
+    let bytes = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
+    std::fs::write(&temporary, bytes).map_err(|e| e.to_string())?;
+    std::fs::rename(&temporary, &target).map_err(|e| e.to_string())
 }
 
 fn metadata_path(project: &Path) -> PathBuf {
@@ -489,21 +507,36 @@ fn run(cli: Cli) -> Result<Value, String> {
                 .map_err(|e| e.to_string())?,
             );
             let layers_enabled = layers.is_some();
+            let mut updated_world = None;
+            let mut layer_sources = Vec::new();
             if let Some(directory) = layers {
-                let (mut layer_meshes, layer_sources) =
-                    load_layers(&directory, &project, &source, seed)?;
-                register_layer_objects(&project, &mut layer_meshes, &layer_sources)?;
+                let (mut layer_meshes, sources) = load_layers(&directory, &source, seed)?;
+                updated_world = Some(register_layer_objects(
+                    &project,
+                    &mut layer_meshes,
+                    &sources,
+                )?);
+                layer_sources = sources;
                 meshes.extend(layer_meshes);
             }
+            let payload_target = project.join("payloads/meshes.json");
+            assert_no_symlink(&project, &payload_target)?;
             std::fs::create_dir_all(project.join("payloads")).map_err(|e| e.to_string())?;
-            std::fs::write(
-                project.join("payloads/meshes.json"),
-                serde_json::to_vec_pretty(&meshes).unwrap(),
-            )
-            .map_err(|e| e.to_string())?;
+            assert_no_symlink(&project, &payload_target)?;
+            std::fs::write(&payload_target, serde_json::to_vec_pretty(&meshes).unwrap())
+                .map_err(|e| e.to_string())?;
+            if let Some(world) = updated_world {
+                write_project_json(&project, "worlds/world.json", &world)?;
+                write_project_json(&project, "metadata/layer_sources.json", &layer_sources)?;
+            }
             Ok(ok(
                 "generate",
-                json!({"mesh_count": meshes.len(), "seed": seed, "generator_version": "procedural-v0.2", "layer_generators": layers_enabled}),
+                json!({
+                    "mesh_count": meshes.len(),
+                    "seed": seed,
+                    "generator_versions": meshes.iter().map(|mesh| mesh.generator_version.clone()).collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>(),
+                    "layer_generators": layers_enabled
+                }),
             ))
         }
         Command::Validate {

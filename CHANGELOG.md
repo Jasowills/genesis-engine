@@ -56,3 +56,4 @@ Owner-approved at the Phase 8 checkpoint: all seven architecture ADRs (`adr/0002
 - `feat(core)`: simple roof forms from OSM tags with explicit sourced/inferred recording (GE-0035).
 - `fix(core)`: pinned roof-shape golden vectors, roof-angle parsing and exported roof provenance (GE-0035 review).
 - `feat(studio)`: fit viewport camera to generated scene bounds (GE-0036).
+- `fix`: third adversarial audit — symlink-safe layer writes, complete attribution sidecar, atomic regeneration, roof-angle degrees, aspect-aware refitting camera.

@@ -82,3 +82,4 @@ GitHub issue: **#36** — https://github.com/Jasowills/genesis-engine/issues/36
 ## Changelog
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.
 - 2026-11-28: Independent confirmation APPROVED; ticket marked verified.
+- 2026-11-28: Third adversarial audit — aspect-aware iterative frustum fit covers portrait viewports and cubic scenes; CameraRig refits camera on transform/resize; regression test covers 16:9, 9:16 and 1:1.

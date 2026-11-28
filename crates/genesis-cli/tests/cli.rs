@@ -442,3 +442,183 @@ fn denied_layer_source_fails_without_overwriting_payloads() {
     );
     let _ = std::fs::remove_dir_all(&root);
 }
+
+fn prepare_project_with_layers(root: &std::path::Path) -> (String, std::path::PathBuf) {
+    std::fs::create_dir_all(root).unwrap();
+    let layers = prepare_layers(root);
+    let project = root.join("project");
+    let project_s = project.to_str().unwrap().to_string();
+    run(&["project", &project_s, "Audit project"]);
+    run_with_source(&["boundary", &project_s, BOUNDARY, "Ikeja"]);
+    run_with_source(&["features", &project_s, OSM]);
+    (project_s, layers)
+}
+
+#[cfg(unix)]
+#[test]
+fn layer_writes_refuse_symlinked_destinations() {
+    use std::os::unix::fs::symlink;
+    let root =
+        std::env::temp_dir().join(format!("genesis-cli-layer-symlink-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (project_s, layers) = prepare_project_with_layers(&root);
+    let project = std::path::Path::new(&project_s);
+
+    for (relative, outside_name) in [
+        ("metadata/layer_sources.json", "outside-sources.json"),
+        ("worlds/world.json", "outside-world.json"),
+    ] {
+        let outside = root.join(outside_name);
+        std::fs::write(&outside, "ORIGINAL").unwrap();
+        let target = project.join(relative);
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        let _ = std::fs::remove_file(&target);
+        symlink(&outside, &target).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_genesis"))
+            .args([
+                "generate",
+                &project_s,
+                "42",
+                "--layers",
+                layers.to_str().unwrap(),
+            ])
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "{relative} symlink was followed");
+        assert_eq!(std::fs::read_to_string(&outside).unwrap(), "ORIGINAL");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn failed_layer_payload_write_leaves_metadata_untouched() {
+    let root =
+        std::env::temp_dir().join(format!("genesis-cli-layer-partial-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (project_s, layers) = prepare_project_with_layers(&root);
+    let project = std::path::Path::new(&project_s);
+    let world_before = std::fs::read(project.join("worlds/world.json")).unwrap();
+    std::fs::remove_dir_all(project.join("payloads")).unwrap();
+    std::fs::write(project.join("payloads"), "not a directory").unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_genesis"))
+        .args([
+            "generate",
+            &project_s,
+            "42",
+            "--layers",
+            layers.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert_eq!(
+        std::fs::read(project.join("worlds/world.json")).unwrap(),
+        world_before
+    );
+    assert!(!project.join("metadata/layer_sources.json").exists());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn sidecar_keeps_layer_sources_after_world_rewrite() {
+    let root = std::env::temp_dir().join(format!("genesis-cli-sidecar-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (project_s, layers) = prepare_project_with_layers(&root);
+    run(&[
+        "generate",
+        &project_s,
+        "42",
+        "--layers",
+        layers.to_str().unwrap(),
+    ]);
+    run(&["validate", &project_s, "--profile", "game_ready"]);
+    run(&[
+        "export",
+        &project_s,
+        root.join("first.glb").to_str().unwrap(),
+    ]);
+    run_with_source(&["features", &project_s, OSM]);
+    run(&[
+        "export",
+        &project_s,
+        root.join("second.glb").to_str().unwrap(),
+    ]);
+    let sidecar: Value =
+        serde_json::from_slice(&std::fs::read(root.join("second.attribution.json")).unwrap())
+            .unwrap();
+    let ids: Vec<&str> = sidecar["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|r| r["source_id"].as_str())
+        .collect();
+    assert!(ids.contains(&"local:fixture:dem"));
+    assert!(ids.contains(&"local:fixture:markings"));
+    assert!(ids.contains(&"local:fixture:vegetation"));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn regenerated_layer_objects_track_the_new_seed() {
+    let root = std::env::temp_dir().join(format!("genesis-cli-reseed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (project_s, layers) = prepare_project_with_layers(&root);
+    run(&[
+        "generate",
+        &project_s,
+        "42",
+        "--layers",
+        layers.to_str().unwrap(),
+    ]);
+    run(&[
+        "generate",
+        &project_s,
+        "99",
+        "--layers",
+        layers.to_str().unwrap(),
+    ]);
+    let world: Value = serde_json::from_slice(
+        &std::fs::read(std::path::Path::new(&project_s).join("worlds/world.json")).unwrap(),
+    )
+    .unwrap();
+    let layer_objects: Vec<_> = world["layers"][0]["objects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|o| {
+            o["object_type"]
+                .as_str()
+                .unwrap_or("")
+                .starts_with("layer:")
+        })
+        .collect();
+    assert_eq!(layer_objects.len(), 5);
+    assert!(layer_objects.iter().all(|o| o["generation_seed"] == 99));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn empty_world_layer_is_a_structured_error() {
+    let root = std::env::temp_dir().join(format!("genesis-cli-empty-layer-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (project_s, layers) = prepare_project_with_layers(&root);
+    let world_path = std::path::Path::new(&project_s).join("worlds/world.json");
+    let mut world: Value = serde_json::from_slice(&std::fs::read(&world_path).unwrap()).unwrap();
+    world["layers"] = serde_json::json!([]);
+    std::fs::write(&world_path, serde_json::to_vec_pretty(&world).unwrap()).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_genesis"))
+        .args([
+            "generate",
+            &project_s,
+            "42",
+            "--layers",
+            layers.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let error: Value = serde_json::from_slice(&output.stderr).unwrap();
+    assert_eq!(error["error"]["kind"], "cli_error");
+    let _ = std::fs::remove_dir_all(&root);
+}

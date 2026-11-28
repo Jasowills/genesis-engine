@@ -53,42 +53,42 @@ describe('scene bounds', () => {
         corner[0] - camera.position[0], corner[1] - camera.position[1], corner[2] - camera.position[2],
       ))),
     );
-    expect(camera.near).toBeLessThan(1);
+    expect(camera.near).toBeGreaterThan(0);
+    expect(camera.near).toBeLessThan(camera.far);
 
     // Project all eight bounds corners with the selected pose and verify NDC.
-    const dist = Math.hypot(
-      camera.position[0] - camera.target[0],
-      camera.position[1] - camera.target[1],
-      camera.position[2] - camera.target[2],
-    );
-    const forward = [
-      (camera.target[0] - camera.position[0]) / dist,
-      (camera.target[1] - camera.position[1]) / dist,
-      (camera.target[2] - camera.position[2]) / dist,
-    ];
-    const right = [forward[2], 0, -forward[0]];
-    const rightLen = Math.hypot(...right);
-    for (let i = 0; i < 3; i += 1) right[i] /= rightLen;
-    const up = [
-      right[1] * forward[2] - right[2] * forward[1],
-      right[2] * forward[0] - right[0] * forward[2],
-      right[0] * forward[1] - right[1] * forward[0],
-    ];
-    const fov = (50 * Math.PI) / 180;
-    const aspect = 16 / 9;
-    for (const x of [bounds.min[0], bounds.max[0]]) {
-      for (const y of [bounds.min[1], bounds.max[1]]) {
-        for (const z of [bounds.min[2], bounds.max[2]]) {
-          const dx = x - camera.position[0];
-          const dy = y - camera.position[1];
-          const dz = z - camera.position[2];
-          const depth = dx * forward[0] + dy * forward[1] + dz * forward[2];
-          const sx = dx * right[0] + dy * right[1] + dz * right[2];
-          const sy = dx * up[0] + dy * up[1] + dz * up[2];
-          expect(depth).toBeGreaterThan(camera.near);
-          expect(depth).toBeLessThan(camera.far);
-          expect(Math.abs(sx / (depth * Math.tan(fov / 2) * aspect))).toBeLessThan(1);
-          expect(Math.abs(sy / (depth * Math.tan(fov / 2)))).toBeLessThan(1);
+    const fov = ((camera.fov ?? 50) * Math.PI) / 180;
+    for (const aspect of [16 / 9, 9 / 16, 1]) {
+      const fitted = framedCamera(bounds, aspect, 50);
+      const delta = [
+        fitted.target[0] - fitted.position[0],
+        fitted.target[1] - fitted.position[1],
+        fitted.target[2] - fitted.position[2],
+      ];
+      const length = Math.hypot(...delta);
+      const forward2 = delta.map((value) => value / length);
+      const right2 = [forward2[2], 0, -forward2[0]];
+      const rightLength = Math.hypot(...right2);
+      for (let i = 0; i < 3; i += 1) right2[i] /= rightLength;
+      const up2 = [
+        right2[1] * forward2[2] - right2[2] * forward2[1],
+        right2[2] * forward2[0] - right2[0] * forward2[2],
+        right2[0] * forward2[1] - right2[1] * forward2[0],
+      ];
+      for (const x of [bounds.min[0], bounds.max[0]]) {
+        for (const y of [bounds.min[1], bounds.max[1]]) {
+          for (const z of [bounds.min[2], bounds.max[2]]) {
+            const dx = x - fitted.position[0];
+            const dy = y - fitted.position[1];
+            const dz = z - fitted.position[2];
+            const depth = dx * forward2[0] + dy * forward2[1] + dz * forward2[2];
+            const sx = dx * right2[0] + dy * right2[1] + dz * right2[2];
+            const sy = dx * up2[0] + dy * up2[1] + dz * up2[2];
+            expect(depth).toBeGreaterThan(fitted.near);
+            expect(depth).toBeLessThan(fitted.far);
+            expect(Math.abs(sx / (depth * Math.tan(fov / 2) * aspect))).toBeLessThan(1);
+            expect(Math.abs(sy / (depth * Math.tan(fov / 2)))).toBeLessThan(1);
+          }
         }
       }
     }

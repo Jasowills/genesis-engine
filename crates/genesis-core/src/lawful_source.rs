@@ -295,6 +295,37 @@ pub fn attribution_sidecar(world: &WorldIr, sources: &[SourceDescriptor]) -> Res
             }
         }
     }
+    // A registered source may have no surviving World IR object (for example
+    // after a re-import). Attribution obligations still apply to every source
+    // supplied to export, so include any not already represented above.
+    for source in sources {
+        let key = format!(
+            "{}|{}|{}|{}|{}",
+            source.id,
+            source.licence.as_text(),
+            source.attribution,
+            source.vintage.as_deref().unwrap_or(""),
+            source.checksum.as_deref().unwrap_or("")
+        );
+        if seen.insert(key) {
+            records.push(json!({
+                "source_id": source.id,
+                "publisher": source.publisher,
+                "url": source.url,
+                "version": source.version,
+                "licence_elected": source.licence.as_text(),
+                "licence_url": source.licence_url,
+                "attribution": source.attribution,
+                "vintage": source.vintage,
+                "filters": source.filters,
+                "checksum": source.checksum,
+                "source_feature_ids": source.source_feature_ids,
+                "derivation_chain": source.derivation_chain,
+                "evidence": "registered",
+                "world_id": world.world_id.as_str()
+            }));
+        }
+    }
     Ok(serde_json::to_vec_pretty(&json!({
         "sidecar_schema_version": 1,
         "world_id": world.world_id.as_str(),

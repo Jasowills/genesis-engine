@@ -259,3 +259,45 @@ fn obfuscated_deny_patterns_are_still_rejected() {
         Err(CoreError::SourceDenied(_))
     ));
 }
+
+#[test]
+fn sidecar_includes_registered_sources_without_world_objects() -> CoreResult<()> {
+    let mut world = WorldIr {
+        schema_version: CURRENT_SCHEMA_VERSION,
+        world_id: derive_id("world", "sidecar-audit"),
+        crs: CrsMetadata::default(),
+        local_frame: Default::default(),
+        layers: Vec::new(),
+    };
+    // Empty world: only the registered source list can carry attribution.
+    let mut source = osm();
+    source.id = "local:layer:dem".to_string();
+    let sidecar: Value = serde_json::from_slice(&attribution_sidecar(&world, &[source.clone()])?)?;
+    let records = sidecar["records"].as_array().unwrap();
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0]["source_id"], "local:layer:dem");
+    assert_eq!(records[0]["evidence"], "registered");
+
+    // Add an object and ensure the same source still yields exactly one record.
+    let mut object = genesis_core::WorldObject {
+        id: derive_id("object", "audit"),
+        object_type: "layer".to_string(),
+        geographic_position: [3.35, 6.6, 0.0],
+        local_position: [0.0, 0.0, 0.0],
+        evidence: EvidenceKind::InferredByRule,
+        provenance: genesis_core::Provenance::from(&source),
+        dimensions: Default::default(),
+        generation_seed: None,
+        dependencies: Vec::new(),
+        validation_state: Default::default(),
+        payloads: Vec::new(),
+    };
+    object.provenance.derivation_chain.push("audit".to_string());
+    world.layers.push(genesis_core::WorldLayer {
+        id: derive_id("layer", "audit"),
+        objects: vec![object],
+    });
+    let sidecar: Value = serde_json::from_slice(&attribution_sidecar(&world, &[source])?)?;
+    assert_eq!(sidecar["records"].as_array().unwrap().len(), 1);
+    Ok(())
+}
