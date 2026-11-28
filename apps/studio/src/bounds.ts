@@ -30,10 +30,33 @@ export function sceneBounds(nodes: SceneNode[]): SceneBounds | null {
   return { min, max, center, size };
 }
 
-/** Camera position in local scene space that frames all bounds with margin. */
+export interface FramedCamera {
+  position: Vec3;
+  target: Vec3;
+  near: number;
+  far: number;
+}
+
+/** Camera pose in local scene space that frames all bounds with margin. */
+export function framedCamera(bounds: SceneBounds | null): FramedCamera {
+  if (!bounds) {
+    return { position: [0, 0, 120], target: [0, 0, 0], near: 0.1, far: 1000 };
+  }
+  const radius = Math.max(bounds.size[0], bounds.size[1], bounds.size[2], 1);
+  const distance = Math.max(radius * 1.6, 10);
+  return {
+    position: [
+      bounds.center[0],
+      bounds.center[1] - distance * 0.25,
+      bounds.center[2] + distance,
+    ],
+    target: bounds.center,
+    near: Math.max(distance / 1000, 0.01),
+    far: distance * 10 + radius * 4,
+  };
+}
+
+/** @deprecated use framedCamera; kept for compatibility with early callers. */
 export function framedCameraPosition(bounds: SceneBounds | null): Vec3 {
-  if (!bounds) return [0, 0, 120];
-  const radius = Math.max(bounds.size[0], bounds.size[1], Math.max(bounds.size[2], 1));
-  const distance = Math.max(radius * 2.2, 10);
-  return [bounds.center[0], bounds.center[1] - distance * 0.35, bounds.center[2] + distance];
+  return framedCamera(bounds).position;
 }

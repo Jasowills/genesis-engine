@@ -4,7 +4,7 @@
 Phase 8 owner checkpoint approved; M1–M4 dependency-ready work implemented and independently reviewed. M5 release work awaits owner decisions.
 
 ## Current milestone
-M4 — 30 verified, 1 deferred (GE-0031), 1 declined (GE-0032). M1–M4 contracts, CI and the Blender round-trip are complete; GE-0031 is deferred, GE-0032 declined. The p1 network-policy limitation is documented; the typed p2 path is verified on three OSes. No spend or manual install is pending.
+M4 — 33 verified, 1 deferred (GE-0031), 1 declined (GE-0032). M1–M4 contracts, CI and the Blender round-trip are complete; GE-0031 is deferred, GE-0032 declined. The p1 network-policy limitation is documented; the typed p2 path is verified on three OSes. No spend or manual install is pending.
 
 ## Current objective
 No dependency-ready implementation work remains. Each code-changing ticket passed tests, lint, formatting and independent review before `verified`. No release, publication, purchase or deployment without owner approval.
@@ -68,7 +68,7 @@ None.
 ## In-review tickets
 GE-0033 — secondary layers wired into product generate (7 meshes; independent confirmation `APPROVED`).
 GE-0034 — per-kind viewport materials (16 Studio tests; independent confirmation `APPROVED`).
-GE-0035 — simple roof forms; first review `CHANGES_REQUESTED`, fixes applied (139 tests), re-review pending (issue #35).
+GE-0035 — simple roof forms with pinned vectors and exported provenance (139 tests; independent confirmation `APPROVED`).
 GE-0036 — fit camera to scene bounds (issue #36, ready).
 
 ## Blocked tickets

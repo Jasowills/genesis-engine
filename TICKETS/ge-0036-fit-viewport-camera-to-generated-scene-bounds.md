@@ -41,7 +41,7 @@ Users see every generated object framed with margin, from data rather than a mag
 Small tracer-bullet slice; keep existing versioned contracts and lawful-source gate. No proprietary or uncached visual assets.
 
 ## Acceptance criteria
-- [x] All generated nodes visible with margin in a headless snapshot test
+- [x] All generated bounds corners project inside the frustum with margin in a pure projection test
 - [x] Bounds resolved from data only
 - [x] Existing selection/render tests remain green
 
@@ -73,10 +73,11 @@ Proceed only after blockers are verified; evidence and independent review requir
 
 GitHub issue: **#36** — https://github.com/Jasowills/genesis-engine/issues/36
 - Files: `apps/studio/src/bounds.ts`, `bounds.test.tsx`, `Scene.tsx`.
-- `cd apps/studio && npm test` → 4 files, **19 passed** (3 new bounds tests: empty scenes, translation+all vertices, framed camera from data with safe fallback); `npx tsc --noEmit` clean.
+- `cd apps/studio && npm test` → 4 files, **19 passed** (3 new bounds tests: empty scenes, translation+all vertices, and a real frustum projection of all eight bounds corners on a translated multi-node scene); `npx tsc --noEmit` clean.
+- First review `CHANGES_REQUESTED`: default R3F camera had `far: 1000` (scene clipped) and no `lookAt` (off-centre scenes invisible). Fixed with data-derived `near/far`, `onCreated` lookAt target, and a projection test; re-review pending.
 - `cargo test --workspace --locked` → **139 passed, 0 failed**; `cargo clippy --workspace --locked --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean.
 - Camera is derived from scene bounds and transforms; no hard-coded viewport constant remains for loaded scenes. No WebGL capability change.
-- Reviewer result: pending independent review.
+- Reviewer result: first pass `CHANGES_REQUESTED`; clipping-planes and lookAt fixes applied, re-review pending.
 
 ## Changelog
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.

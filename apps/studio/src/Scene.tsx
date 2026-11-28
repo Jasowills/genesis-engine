@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { useMemo } from 'react';
 import { displayColour } from './palette';
-import { framedCameraPosition, sceneBounds } from './bounds';
+import { framedCamera, sceneBounds } from './bounds';
 import type { SceneNode, SceneSnapshot, Vec3 } from './types';
 
 export interface RenderCapability {
@@ -61,8 +61,8 @@ interface SceneProps {
 
 export function Scene({ snapshot, selectedId, transforms }: SceneProps) {
   const capability = useMemo(probeRenderCapability, []);
-  const cameraPosition = useMemo(
-    () => framedCameraPosition(
+  const camera = useMemo(
+    () => framedCamera(
       sceneBounds(snapshot.nodes.map((node) => ({
         ...node,
         translation: transforms[node.id] ?? node.translation,
@@ -85,7 +85,10 @@ export function Scene({ snapshot, selectedId, transforms }: SceneProps) {
 
   return (
     <section className="viewport" aria-label="3D viewport">
-      <Canvas camera={{ position: cameraPosition, fov: 50 }}>
+      <Canvas
+        camera={{ position: camera.position, fov: 50, near: camera.near, far: camera.far }}
+        onCreated={({ camera: active }) => active.lookAt(...camera.target)}
+      >
         <color attach="background" args={['#0b1020']} />
         {snapshot.nodes.map((node) => (
           <MeshNode
