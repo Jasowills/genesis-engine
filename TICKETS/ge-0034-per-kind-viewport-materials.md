@@ -23,9 +23,9 @@ Distinct, honest display colours make the generated world legible without textur
 
 ## Scope
 ### Included
-- Pure display_colour(kind, selected) mapping in genesis-studio scene seam
+- Pure displayColour(kind, selected) mapping in the Studio UI (presentation stays out of Core per ADR-0003)
 - Consume the mapping in Scene.tsx
-- Rust unit test covering all four kinds plus selection
+- Vitest unit test covering all four kinds plus selection
 
 ### Excluded
 - Texture images
@@ -47,7 +47,7 @@ Small tracer-bullet slice; keep existing versioned contracts and lawful-source g
 - [ ] Existing snapshot and Studio tests remain green
 
 ## Test plan
-- Unit: Rust mapping test; Integration: Studio component tests
+- Unit: Vitest palette test; Integration: Studio component tests
 - Platform coverage: three-OS CI matrix
 
 ## Security / licensing / data considerations

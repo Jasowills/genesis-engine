@@ -5,7 +5,7 @@ type: feature
 priority: P1
 status: in-review
 milestone: M4
-labels: [type:feature, priority:P1, status:ready, area:geometry]
+labels: [type:feature, priority:P1, status:in-review, area:geometry]
 depends_on: [GE-0028, GE-0030, GE-0022]
 blocks: []
 created: 2026-11-28

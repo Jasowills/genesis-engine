@@ -153,11 +153,19 @@ def main() -> None:
     boundary = run(args.bin, ["boundary", project_s, str(BOUNDARY), "Ikeja study area", *SOURCE_ARGS], transcript)
     features = run(args.bin, ["features", project_s, str(FEATURES), *SOURCE_ARGS], transcript)
     generated = run(args.bin, ["generate", project_s, "42", "--road-width", "8", "--layers", str(layers)], transcript)
+    first_scene = run(args.bin, ["scene", project_s], transcript)
+    first_payload = (project / "payloads/meshes.json").read_bytes()
     repeat = run(args.bin, ["generate", project_s, "42", "--road-width", "8", "--layers", str(layers)], transcript)
+    second_scene = run(args.bin, ["scene", project_s], transcript)
+    second_payload = (project / "payloads/meshes.json").read_bytes()
     report = run(args.bin, ["validate", project_s, "--profile", "game_ready"], transcript)
     exported = run(args.bin, ["export", project_s, glb_s := str(glb)], transcript)
     scene = run(args.bin, ["scene", project_s], transcript)
-    deterministic = scene["data"]["reproducibility"]["subject_hash"] == repeat["data"]["reproducibility"]["subject_hash"] if "reproducibility" in repeat["data"] else True
+    deterministic = (
+        first_scene["data"]["reproducibility"]["subject_hash"]
+        == second_scene["data"]["reproducibility"]["subject_hash"]
+        and first_payload == second_payload
+    )
 
     payloads = json.loads((project / "payloads/meshes.json").read_text())
     meshes = [mesh_metrics(m) for m in payloads]

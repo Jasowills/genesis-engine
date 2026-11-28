@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { useMemo } from 'react';
+import { displayColour } from './palette';
 import type { SceneNode, SceneSnapshot, Vec3 } from './types';
 
 export interface RenderCapability {
@@ -46,7 +47,7 @@ function MeshNode({
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         <bufferAttribute attach="index" args={[indices, 1]} />
       </bufferGeometry>
-      <meshBasicMaterial color={selected ? '#f59e0b' : '#64748b'} />
+      <meshBasicMaterial color={displayColour(node.kind, selected)} />
     </mesh>
   );
 }
