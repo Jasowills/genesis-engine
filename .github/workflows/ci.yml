@@ -32,7 +32,7 @@ jobs:
                    research/RESEARCH_REGISTER.md TICKETS/README.md; do
             test -s "$f" || { echo "missing or empty: $f"; exit 1; }
           done
-          test "$(find TICKETS -name 'ge-*.md' | wc -l)" -eq 32
+          test "$(find TICKETS -name 'ge-*.md' | wc -l)" -eq 36
           echo "documentation baseline OK"
 
   prototype-tests:
