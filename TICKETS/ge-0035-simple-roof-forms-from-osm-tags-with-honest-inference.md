@@ -3,9 +3,9 @@ id: GE-0035
 title: Simple roof forms from OSM tags with honest inference
 type: feature
 priority: P2
-status: in-review
+status: verified
 milestone: M4
-labels: [type:feature, priority:P2, status:in-review, area:geometry]
+labels: [type:feature, priority:P2, status:verified, area:geometry]
 depends_on: [GE-0015]
 blocks: []
 created: 2026-11-28
@@ -82,3 +82,4 @@ GitHub issue: **#35** — https://github.com/Jasowills/genesis-engine/issues/35
 
 ## Changelog
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.
+- 2026-11-28: Independent confirmation APPROVED with schematic-roof limitation; ticket marked verified.
