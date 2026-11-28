@@ -3,9 +3,9 @@ id: GE-0034
 title: Per-kind viewport materials
 type: feature
 priority: P2
-status: in-review
+status: verified
 milestone: M4
-labels: [type:feature, priority:P2, status:in-review, area:viewport]
+labels: [type:feature, priority:P2, status:verified, area:viewport]
 depends_on: [GE-0016]
 blocks: []
 created: 2026-11-28
@@ -77,7 +77,8 @@ GitHub issue: **#34** — https://github.com/Jasowills/genesis-engine/issues/34
 - `cargo test --workspace --locked` → 135 passed, 0 failed; `cargo clippy --workspace --locked --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean.
 - `cd apps/studio && npm test` → 3 files, **16 passed** (2 new palette tests: four distinct kind colours, selection colour); `npx tsc --noEmit` clean.
 - Presentation policy stays in the UI per ADR-0003; no Core, GLB or provenance change; no textures or lighting claim.
-- Reviewer result: first pass `CHANGES_REQUESTED` (status frontmatter, stale Vitest count, weak selection-colour assertion, attribution); all corrected; re-review pending.
+- Reviewer result: first pass `CHANGES_REQUESTED` (status frontmatter, stale Vitest count, weak selection-colour assertion, attribution); all corrected; final confirmation **`APPROVED`** (session `ses_dddbbe26dffe2RxqXflpkDWK0D`).
 
 ## Changelog
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.
+- 2026-11-28: Independent confirmation APPROVED; ticket marked verified.

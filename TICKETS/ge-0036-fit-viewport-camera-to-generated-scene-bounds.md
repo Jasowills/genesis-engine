@@ -3,9 +3,9 @@ id: GE-0036
 title: Fit viewport camera to generated scene bounds
 type: feature
 priority: P2
-status: in-progress
+status: in-review
 milestone: M4
-labels: [type:feature, priority:P2, status:in-progress, area:studio]
+labels: [type:feature, priority:P2, status:in-review, area:studio]
 depends_on: [GE-0016, GE-0033]
 blocks: []
 created: 2026-11-28
@@ -41,9 +41,9 @@ Users see every generated object framed with margin, from data rather than a mag
 Small tracer-bullet slice; keep existing versioned contracts and lawful-source gate. No proprietary or uncached visual assets.
 
 ## Acceptance criteria
-- [ ] All generated nodes visible with margin in a headless snapshot test
-- [ ] Bounds resolved from data only
-- [ ] Existing selection/render tests remain green
+- [x] All generated nodes visible with margin in a headless snapshot test
+- [x] Bounds resolved from data only
+- [x] Existing selection/render tests remain green
 
 ## Test plan
 - Unit: Vitest bounds test; Integration: Studio component tests
@@ -72,7 +72,11 @@ Proceed only after blockers are verified; evidence and independent review requir
 ## Verification evidence
 
 GitHub issue: **#36** — https://github.com/Jasowills/genesis-engine/issues/36
-Commands, output summaries, fixture references and reviewer result to be recorded here when the ticket is implemented. No claim of completion without an independent reviewer.
+- Files: `apps/studio/src/bounds.ts`, `bounds.test.tsx`, `Scene.tsx`.
+- `cd apps/studio && npm test` → 4 files, **19 passed** (3 new bounds tests: empty scenes, translation+all vertices, framed camera from data with safe fallback); `npx tsc --noEmit` clean.
+- `cargo test --workspace --locked` → **139 passed, 0 failed**; `cargo clippy --workspace --locked --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean.
+- Camera is derived from scene bounds and transforms; no hard-coded viewport constant remains for loaded scenes. No WebGL capability change.
+- Reviewer result: pending independent review.
 
 ## Changelog
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.
