@@ -3,7 +3,7 @@ id: GE-0034
 title: Per-kind viewport materials
 type: feature
 priority: P2
-status: ready
+status: in-review
 milestone: M4
 labels: [type:feature, priority:P2, status:in-review, area:viewport]
 depends_on: [GE-0016]
@@ -23,7 +23,7 @@ Distinct, honest display colours make the generated world legible without textur
 
 ## Scope
 ### Included
-- Pure displayColour(kind, selected) mapping in the Studio UI (presentation stays out of Core per ADR-0003)
+- Pure displayColour(kind, selected) mapping in the Studio UI (presentation stays in the UI per `ARCHITECTURE.md` C10 / `progress.md` module boundaries (ADR-0003 selects the React/three.js stack))
 - Consume the mapping in Scene.tsx
 - Vitest unit test covering all four kinds plus selection
 
@@ -77,7 +77,7 @@ GitHub issue: **#34** — https://github.com/Jasowills/genesis-engine/issues/34
 - `cargo test --workspace --locked` → 135 passed, 0 failed; `cargo clippy --workspace --locked --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean.
 - `cd apps/studio && npm test` → 3 files, **16 passed** (2 new palette tests: four distinct kind colours, selection colour); `npx tsc --noEmit` clean.
 - Presentation policy stays in the UI per ADR-0003; no Core, GLB or provenance change; no textures or lighting claim.
-- Reviewer result: pending independent review.
+- Reviewer result: first pass `CHANGES_REQUESTED` (status frontmatter, stale Vitest count, weak selection-colour assertion, attribution); all corrected; re-review pending.
 
 ## Changelog
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.

@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const GENERATOR_VERSION: &str = "procedural-v0.1";
+pub const GENERATOR_VERSION: &str = "procedural-v0.2";
 const INFERRED_HEIGHTS_M: [f64; 3] = [6.0, 9.0, 12.0];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -163,6 +163,81 @@ fn height_for(feature: &OsmFeature, seed: u64) -> (f64, EvidenceKind, String) {
     )
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RoofShape {
+    Flat,
+    Gabled,
+    Hipped,
+    Pyramidal,
+}
+
+impl RoofShape {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Flat => "flat",
+            Self::Gabled => "gabled",
+            Self::Hipped => "hipped",
+            Self::Pyramidal => "pyramidal",
+        }
+    }
+}
+
+/// Resolve roof shape and height from sourced tags, seeded inference, or a
+/// documented fallback for unsupported tags.
+fn roof_for(feature: &OsmFeature, seed: u64, height: f64) -> (RoofShape, f64, String, String) {
+    let tagged = feature
+        .tags
+        .get("roof:shape")
+        .map(|value| value.to_lowercase());
+    let shape = match tagged.as_deref() {
+        Some("gabled" | "gable") => RoofShape::Gabled,
+        Some("hipped" | "hip") => RoofShape::Hipped,
+        Some("pyramidal" | "pyramid") => RoofShape::Pyramidal,
+        Some("flat") | None => RoofShape::Flat,
+        Some(other) => {
+            return (
+                RoofShape::Flat,
+                0.0,
+                format!("unsupported_roof_shape:{other}"),
+                "unsupported".to_string(),
+            );
+        }
+    };
+    let sourced_height = feature
+        .tags
+        .get("roof:height")
+        .and_then(|value| value.parse::<f64>().ok())
+        .filter(|value| value.is_finite() && *value > 0.0);
+    if tagged.is_none() {
+        let mut rng = object_rng(seed, &format!("{}:roof", feature.source_feature_id));
+        let inferred = match rng.random_range(0..4) {
+            1 => RoofShape::Gabled,
+            2 => RoofShape::Hipped,
+            3 => RoofShape::Pyramidal,
+            _ => RoofShape::Flat,
+        };
+        let inferred_height = (height * 0.25).max(1.0);
+        return (
+            inferred,
+            inferred_height,
+            "procedural:seeded".to_string(),
+            "inferred".to_string(),
+        );
+    }
+    let roof_height = sourced_height.unwrap_or(height * 0.25);
+    let source = if sourced_height.is_some() {
+        "osm:roof:height"
+    } else {
+        "procedural:height*0.25"
+    };
+    (
+        shape,
+        roof_height,
+        source.to_string(),
+        "sourced".to_string(),
+    )
+}
+
 /// Check that a generated mesh has finite vertices and in-range triangle indices.
 pub fn verify_mesh(mesh: &GeneratedGeometry) -> Result<()> {
     if mesh.vertices.is_empty() || mesh.indices.is_empty() || !mesh.indices.len().is_multiple_of(3)
@@ -277,18 +352,87 @@ pub fn generate_building_volumes_with_origin(
             bottom.push(mesh.vertex([point[0], point[1], 0.0])?);
             top.push(mesh.vertex([point[0], point[1], height])?);
         }
-        let mut indices = Vec::with_capacity(ring.len() * 9);
+        let mut indices = Vec::with_capacity(ring.len() * 12);
         for i in 0..ring.len() {
             let next = (i + 1) % ring.len();
             indices.extend_from_slice(&[bottom[i], bottom[next], top[next]]);
             indices.extend_from_slice(&[bottom[i], top[next], top[i]]);
         }
-        for i in 1..ring.len() - 1 {
-            indices.extend_from_slice(&[top[0], top[i], top[i + 1]]);
+        let (roof_shape, roof_height, roof_height_source, roof_source_kind) =
+            roof_for(feature, seed, height);
+        match roof_shape {
+            RoofShape::Flat => {
+                for i in 1..ring.len() - 1 {
+                    indices.extend_from_slice(&[top[0], top[i], top[i + 1]]);
+                }
+            }
+            RoofShape::Pyramidal => {
+                let apex = mesh.vertex([
+                    ring.iter().map(|p| p[0]).sum::<f64>() / ring.len() as f64,
+                    ring.iter().map(|p| p[1]).sum::<f64>() / ring.len() as f64,
+                    height + roof_height,
+                ])?;
+                for i in 0..ring.len() {
+                    indices.extend_from_slice(&[top[i], top[(i + 1) % ring.len()], apex]);
+                }
+            }
+            RoofShape::Gabled | RoofShape::Hipped => {
+                // Schematic roof: an inset raised ring above the flat cap. This
+                // is a closed, manifold surface that varies with roof shape and
+                // height while carrying sourced/inferred parameters.
+                let center = [
+                    ring.iter().map(|p| p[0]).sum::<f64>() / ring.len() as f64,
+                    ring.iter().map(|p| p[1]).sum::<f64>() / ring.len() as f64,
+                ];
+                let inset = match roof_shape {
+                    RoofShape::Flat => 1.0,
+                    RoofShape::Gabled => 0.35,
+                    RoofShape::Hipped | RoofShape::Pyramidal => 0.15,
+                };
+                let roof_ring: Vec<u32> = ring
+                    .iter()
+                    .map(|point| {
+                        mesh.vertex([
+                            center[0] + (point[0] - center[0]) * inset,
+                            center[1] + (point[1] - center[1]) * inset,
+                            height
+                                + if roof_shape == RoofShape::Flat {
+                                    0.0
+                                } else {
+                                    roof_height
+                                },
+                        ])
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                for i in 0..ring.len() {
+                    let next = (i + 1) % ring.len();
+                    indices.extend_from_slice(&[top[i], top[next], roof_ring[next]]);
+                    indices.extend_from_slice(&[top[i], roof_ring[next], roof_ring[i]]);
+                }
+                for i in 1..roof_ring.len() - 1 {
+                    match roof_shape {
+                        RoofShape::Pyramidal => {
+                            let apex =
+                                mesh.vertex([center[0], center[1], height + roof_height * 1.6])?;
+                            indices.extend_from_slice(&[roof_ring[0], roof_ring[i], apex]);
+                            indices.extend_from_slice(&[roof_ring[i], roof_ring[i + 1], apex]);
+                        }
+                        _ => indices.extend_from_slice(&[
+                            roof_ring[0],
+                            roof_ring[i],
+                            roof_ring[i + 1],
+                        ]),
+                    }
+                }
+            }
         }
         let mut parameters = BTreeMap::new();
         parameters.insert("height_m".to_string(), format!("{height:.3}"));
         parameters.insert("height_source".to_string(), height_source);
+        parameters.insert("roof_shape".to_string(), roof_shape.as_str().to_string());
+        parameters.insert("roof_height_m".to_string(), format!("{roof_height:.3}"));
+        parameters.insert("roof_height_source".to_string(), roof_height_source);
+        parameters.insert("roof_source_kind".to_string(), roof_source_kind);
         output.push(GeneratedGeometry {
             asset_id: crate::derive_id(
                 "mesh",

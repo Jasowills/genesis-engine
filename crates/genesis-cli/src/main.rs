@@ -503,7 +503,7 @@ fn run(cli: Cli) -> Result<Value, String> {
             .map_err(|e| e.to_string())?;
             Ok(ok(
                 "generate",
-                json!({"mesh_count": meshes.len(), "seed": seed, "generator_version": "procedural-v0.1", "layer_generators": layers_enabled}),
+                json!({"mesh_count": meshes.len(), "seed": seed, "generator_version": "procedural-v0.2", "layer_generators": layers_enabled}),
             ))
         }
         Command::Validate {

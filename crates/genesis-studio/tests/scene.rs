@@ -90,7 +90,7 @@ fn fixture_drives_snapshot_with_preserved_identity_and_provenance() {
             node.provenance
                 .derivation_chain
                 .iter()
-                .any(|step| step.contains("procedural-v0.1"))
+                .any(|step| step.contains("procedural-v0.2"))
         );
     }
 

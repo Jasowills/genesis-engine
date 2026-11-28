@@ -291,7 +291,7 @@ mod tests {
             indices: vec![0, 1, 2],
             evidence: EvidenceKind::Measured,
             generation_seed: 7,
-            generator_version: "procedural-v0.1".to_string(),
+            generator_version: "procedural-v0.2".to_string(),
             origin_lon_lat: [3.3, 6.6],
             source_object_ids: vec![object_id],
             provenance,
@@ -321,7 +321,7 @@ mod tests {
         assert_eq!(node.translation, [12.5, -4.0, 0.0]);
         assert!(node.selectable);
         assert!(node.label.contains("way/1"));
-        assert!(node.method.contains("procedural-v0.1"));
+        assert!(node.method.contains("procedural-v0.2"));
         assert_eq!(node.kind, SceneNodeKind::BuildingVolume);
         assert_eq!(build_scene_snapshot(&world, &[mesh])?, snapshot);
         Ok(())

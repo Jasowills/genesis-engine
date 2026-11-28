@@ -12,6 +12,9 @@ describe('display palette', () => {
   });
 
   it('uses one unmistakable selected colour for every kind', () => {
-    for (const kind of kinds) expect(displayColour(kind, true)).toBe(SELECTED_COLOUR);
+    for (const kind of kinds) {
+      expect(displayColour(kind, true)).toBe(SELECTED_COLOUR);
+      expect(SELECTED_COLOUR).not.toBe(displayColour(kind, false));
+    }
   });
 });

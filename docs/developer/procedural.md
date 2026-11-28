@@ -4,7 +4,7 @@
 
 ## Determinism
 
-The RNG is **ChaCha8**, seeded from `(recorded seed, stable object key)` via SHA-256; `StdRng`/`SmallRng` are deliberately not used because their values may change between releases. The generator version (`procedural-v0.1`) and resolved seed are recorded on every `GeneratedGeometry`. Same features + seed produce byte-identical output; asset IDs include seed and generator version.
+The RNG is **ChaCha8**, seeded from `(recorded seed, stable object key)` via SHA-256; `StdRng`/`SmallRng` are deliberately not used because their values may change between releases. The generator version (`procedural-v0.2`) and resolved seed are recorded on every `GeneratedGeometry`. Same features + seed produce byte-identical output; asset IDs include seed and generator version.
 
 ## Geometry
 

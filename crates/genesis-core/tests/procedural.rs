@@ -64,7 +64,7 @@ fn same_inputs_and_seed_produce_identical_output() -> CoreResult<()> {
     let ra = generate_road_surfaces(&features, &source(), 42, 8.0)?;
     let rb = generate_road_surfaces(&features, &source(), 42, 8.0)?;
     assert_eq!(ra, rb);
-    assert_eq!(ra[0].generator_version, "procedural-v0.1");
+    assert_eq!(ra[0].generator_version, "procedural-v0.2");
     Ok(())
 }
 
@@ -200,7 +200,7 @@ fn origin_and_identity_are_stable_and_linked_to_world_objects() -> CoreResult<()
     assert_eq!(a[0].origin_lon_lat, [3.10, 6.10]);
     assert_eq!(
         a[0].asset_id.as_str(),
-        genesis_core::derive_id("mesh", "building:way/a:42:procedural-v0.1").as_str()
+        genesis_core::derive_id("mesh", "building:way/a:42:procedural-v0.2").as_str()
     );
     Ok(())
 }
@@ -264,5 +264,45 @@ fn cross_feature_way_junction_limitation_is_documented() -> CoreResult<()> {
         "separate ways are not miter-merged yet"
     );
     assert!(mesh.parameters["junction"].contains("deferred"));
+    Ok(())
+}
+
+#[test]
+fn roof_shapes_are_golden_and_honestly_sourced() -> CoreResult<()> {
+    use genesis_core::generate_building_volumes_with_origin;
+    let features = import_osm_geojson(FIXTURE, &source(), &crs())?;
+    let origin = [3.348, 6.5985];
+
+    // Fixture has no roof tags: shape is seeded inference, never measured.
+    let inferred = generate_building_volumes_with_origin(&features, &source(), 42, origin)?;
+    let params = &inferred[0].parameters;
+    assert!(["flat", "gabled", "hipped", "pyramidal"].contains(&params["roof_shape"].as_str()));
+    assert_eq!(params["roof_source_kind"], "inferred");
+    assert_eq!(inferred[0].generator_version, "procedural-v0.2");
+
+    // Sourced roof tags win and are recorded as sourced.
+    let mut bytes: serde_json::Value = serde_json::from_slice(FIXTURE)?;
+    bytes["features"][0]["properties"]["roof:shape"] = serde_json::json!("pyramidal");
+    bytes["features"][0]["properties"]["roof:height"] = serde_json::json!("3");
+    let data = serde_json::to_vec(&bytes)?;
+    let sourced_features = import_osm_geojson(&data, &source(), &crs())?;
+    let sourced = generate_building_volumes_with_origin(&sourced_features, &source(), 42, origin)?;
+    let params = &sourced[0].parameters;
+    assert_eq!(params["roof_shape"], "pyramidal");
+    assert_eq!(params["roof_height_m"], "3.000");
+    assert_eq!(params["roof_source_kind"], "sourced");
+    assert_eq!(params["roof_height_source"], "osm:roof:height");
+
+    // Unsupported tags fall back to flat with a documented parameter.
+    bytes["features"][0]["properties"]["roof:shape"] = serde_json::json!("dome");
+    let data = serde_json::to_vec(&bytes)?;
+    let odd_features = import_osm_geojson(&data, &source(), &crs())?;
+    let odd = generate_building_volumes_with_origin(&odd_features, &source(), 42, origin)?;
+    assert_eq!(odd[0].parameters["roof_shape"], "flat");
+    assert!(odd[0].parameters["roof_height_source"].contains("unsupported_roof_shape"));
+
+    let mut mesh = sourced[0].clone();
+    mesh.indices[0] = 999;
+    assert!(genesis_core::verify_mesh(&mesh).is_err());
     Ok(())
 }

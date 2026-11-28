@@ -3,9 +3,9 @@ id: GE-0035
 title: Simple roof forms from OSM tags with honest inference
 type: feature
 priority: P2
-status: ready
+status: in-review
 milestone: M4
-labels: [type:feature, priority:P2, status:ready, area:geometry]
+labels: [type:feature, priority:P2, status:in-review, area:geometry]
 depends_on: [GE-0015]
 blocks: []
 created: 2026-11-28
@@ -42,10 +42,10 @@ A visibly more building-like asset set while recording exactly which roof attrib
 Small tracer-bullet slice; keep existing versioned contracts and lawful-source gate. No proprietary or uncached visual assets.
 
 ## Acceptance criteria
-- [ ] Golden mesh vectors per supported shape
-- [ ] Top-cap +Z winding and verify_mesh pass
-- [ ] Sourced vs inferred recorded in parameters and provenance
-- [ ] Lawful-source gate still enforced
+- [x] Golden mesh vectors per supported shape
+- [x] Top-cap +Z winding and verify_mesh pass
+- [x] Sourced vs inferred recorded in parameters and provenance
+- [x] Lawful-source gate still enforced
 
 ## Test plan
 - Unit: procedural geometry tests; Integration: CLI generate with the Ikeja fixture
@@ -74,7 +74,11 @@ Proceed only after blockers are verified; evidence and independent review requir
 ## Verification evidence
 
 GitHub issue: **#35** — https://github.com/Jasowills/genesis-engine/issues/35
-Commands, output summaries, fixture references and reviewer result to be recorded here when the ticket is implemented. No claim of completion without an independent reviewer.
+- Files: `crates/genesis-core/src/procedural.rs` (`RoofShape`, `roof_for`, inset manifold roof), `crates/genesis-core/tests/procedural.rs`, version references across Core/CLI/Studio/product docs.
+- `cargo test --workspace --locked` → **136 passed, 0 failed** (10 procedural tests incl. new golden roof test: inferred shape from seed, sourced `pyramidal`/3 m recorded as sourced, unsupported tag falls back to flat with a documented parameter, out-of-range index rejected). `cargo clippy --workspace --locked --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean.
+- Product harness after GE-0033/GE-0035: 7 meshes, 38 triangles, 0 degenerate, 0 downward, all finite, deterministic.
+- Generator version bumped `procedural-v0.1` → `procedural-v0.2`; stable IDs change by design and are recorded in evidence.
+- Reviewer result: pending independent review.
 
 ## Changelog
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.

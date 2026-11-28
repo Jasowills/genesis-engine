@@ -13,7 +13,7 @@ No dependency-ready implementation work remains. Each code-changing ticket passe
 Implementation complete for the approved slice. Research, architecture, ADRs, PRD, roadmap, tickets and GitHub setup are complete. Rust Core implements project model, World IR, lawful-source gate, geospatial import, procedural meshes, validation gates and validated GLB export. A Core-backed Studio foundation (Rust snapshot + React shell) exists but no Tauri window has been visually verified; a headless CLI, but no worker pipeline or game-engine integration yet.
 
 ## Last updated
-2026-11-27 (all dependency-ready tickets verified; adversarial audit remediated and independently confirmed; Blender round-trip measured; final cross-platform CI green on the implementation commits).
+2026-11-28 (visual-fidelity tickets in progress; adversarial audit remediated and independently confirmed; Blender round-trip measured; final cross-platform CI green on the implementation commits).
 
 ## Approved product decisions
 D-001 engine + platform progressively; D-002 desktop-first Studio; D-003 local-first, cloud optional; D-004 bundled open models + optional external providers; D-005 game developers and technical artists equally; D-006 Windows/macOS/Linux (spec Part III). **Owner-approved 2026-11-27:** D-025 seven ADRs; D-026 Apache-2.0 **core only**; D-027 public `Jasowills/genesis-engine`; D-028 hard source deny. See `DECISIONS.md`.
@@ -67,8 +67,8 @@ None.
 
 ## In-review tickets
 GE-0033 — secondary layers wired into product generate (7 meshes; independent confirmation `APPROVED`).
-GE-0034 — per-kind viewport materials (16 Studio tests; independent review pending, issue #34).
-GE-0035 — simple roof forms (issue #35, ready).
+GE-0034 — per-kind viewport materials (16 Studio tests; first review `CHANGES_REQUESTED`, fixes applied, re-review pending, issue #34).
+GE-0035 — simple roof forms with sourced/inferred recording (136 tests; independent review pending, issue #35).
 GE-0036 — fit camera to scene bounds (issue #36, ready).
 
 ## Blocked tickets
@@ -96,7 +96,7 @@ All 8 primary-source briefs, 5 consolidated deliverables (`ECOSYSTEM_RESEARCH.md
 Seven of eight research conflicts are resolved and one is partial (GE-0002); obtain owner answers to remaining open questions; legal review of ODbL §4.6 and AGPL worker boundaries; measured performance (all current figures are estimates).
 
 ## Tests and verification
-- Last full test run: `cargo test --workspace --locked` → 135 passed, 0 failed (Core incl. 7 incremental + 13 job + 9 layer + 6 profile + 8 plugin + 7 AI + 2 Blender + 4 optimization + 10 world IR tests + CLI 10 + Studio Rust 7; Studio Vitest 14, Tauri-feature test 1 (macOS/Windows CI; Linux needs GTK/WebKit system libraries), prototype 9; rustc 1.98.1).
+- Last full test run: `cargo test --workspace --locked` → 136 passed, 0 failed (Core incl. 7 incremental + 13 job + 9 layer + 6 profile + 8 plugin + 7 AI + 2 Blender + 4 optimization + 10 world IR tests + CLI 10 + Studio Rust 7; Studio Vitest 16, Tauri-feature test 1 (macOS/Windows CI; Linux needs GTK/WebKit system libraries), prototype 9; rustc 1.98.1).
 - Platform coverage: three-OS CI matrix (Ubuntu, Windows, macOS) plus local macOS/x86_64; Apple Silicon/ARM64 and CUDA untested.
 - Known failures: historical CI runs `45979438978`/`45979776607` failed on prototype workspace formatting (fixed by `4a78f0e`, re-run `45980065945` green). CI run `46046257230` (intermediate GE-0030 commit `cf874c5`) failed the lint gate on two one-line Clippy findings; both fixed in `e0abbe6` and `66f44da`, with `46046601712`/`46046663754` green. Latest CI runs on the final commits are green (`46064199831`, `46064116195`, `46066651577`). No product-code test failures.
 - Commands: version checks, `git status`/`rev-parse`, `gh auth status`/`api user`/`repo list`, `gh issue create --help`, skill hash comparison, `shasum`, file listings, secret-pattern grep.

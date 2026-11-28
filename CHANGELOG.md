@@ -53,3 +53,4 @@ Owner-approved at the Phase 8 checkpoint: all seven architecture ADRs (`adr/0002
 - `fix(cli)`: derive local frame from imported features when no boundary exists; product review claims and QA hook corrected.
 - `feat(cli)`: wire secondary layers into generate with registered provenance and deterministic run metadata (GE-0033).
 - `feat(studio)`: per-kind viewport materials with honest selection colour (GE-0034).
+- `feat(core)`: simple roof forms from OSM tags with explicit sourced/inferred recording (GE-0035).

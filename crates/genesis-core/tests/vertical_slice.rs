@@ -97,7 +97,7 @@ fn first_vertical_slice_runs_end_to_end() -> Result<(), Box<dyn std::error::Erro
     let exported = export_glb(&meshes, &restored, &[source()], &report)?;
     let imported = import_glb(&exported.bytes)?;
     assert_eq!(imported.mesh_count, 2);
-    assert_eq!(imported.triangle_count, 14);
+    assert_eq!(imported.triangle_count, 22);
     assert!(
         imported
             .provenance
