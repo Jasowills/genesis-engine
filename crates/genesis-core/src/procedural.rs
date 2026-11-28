@@ -234,6 +234,18 @@ fn roof_for(feature: &OsmFeature, seed: u64, height: f64) -> (RoofShape, f64, St
         } else {
             "procedural:seeded"
         };
+        if inferred == RoofShape::Flat {
+            // Seeded flat inference produces no raised geometry; never claim a
+            // sourced height or angle was applied to it.
+            let source = if sourced_angle.is_some() {
+                "flat_roof:angle_tag_not_applied"
+            } else if sourced_height.is_some() {
+                "flat_roof:height_tag_not_applied"
+            } else {
+                "flat_roof:no_raised_geometry"
+            };
+            return (inferred, 0.0, source.to_string(), "inferred".to_string());
+        }
         return (
             inferred,
             inferred_height.max(0.1),

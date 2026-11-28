@@ -155,7 +155,9 @@
           "way/101"
         ],
         "derivation_chain": [
-          "procedural-v0.2:seed=42:chacha8"
+          "procedural-v0.2:seed=42:chacha8",
+          "roof:shape=gabled:inferred",
+          "roof:height=procedural:seeded:2.250"
         ],
         "derivative_database_status": null,
         "display_obligations": [],

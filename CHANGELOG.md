@@ -57,3 +57,4 @@ Owner-approved at the Phase 8 checkpoint: all seven architecture ADRs (`adr/0002
 - `fix(core)`: pinned roof-shape golden vectors, roof-angle parsing and exported roof provenance (GE-0035 review).
 - `feat(studio)`: fit viewport camera to generated scene bounds (GE-0036).
 - `fix`: third adversarial audit — symlink-safe layer writes, complete attribution sidecar, atomic regeneration, roof-angle degrees, aspect-aware refitting camera.
+- `fix`: transactional metadata writes and inferred-flat-roof honesty (third audit residuals).

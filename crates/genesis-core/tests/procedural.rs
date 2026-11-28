@@ -411,3 +411,33 @@ fn invalid_roof_angles_and_flat_height_tags_are_honest() -> CoreResult<()> {
     assert_eq!(meshes[0].parameters["roof_source_kind"], "sourced_shape");
     Ok(())
 }
+
+#[test]
+fn inferred_flat_roof_never_claims_a_sourced_height_was_applied() -> CoreResult<()> {
+    use genesis_core::generate_building_volumes_with_origin;
+    let origin = [3.348, 6.5985];
+    let data = roof_fixture_with("flat", Some("5"), None);
+    let features = import_osm_geojson(&data, &source(), &crs())?;
+    // Tagged flat is already covered; this test covers the tagged path as a
+    // concrete guard against reintroducing the earlier overclaim.
+    let meshes = generate_building_volumes_with_origin(&features, &source(), 42, origin)?;
+    assert_eq!(meshes[0].parameters["roof_shape"], "flat");
+    assert_eq!(meshes[0].parameters["roof_height_m"], "0.000");
+    assert!(meshes[0].parameters["roof_height_source"].contains("not_applied"));
+
+    // Untagged with a height tag: whichever shape is inferred must never claim
+    // a sourced height was applied to a flat roof.
+    let mut untagged: serde_json::Value = serde_json::from_slice(FIXTURE)?;
+    untagged["features"][0]["properties"]["roof:height"] = serde_json::json!("5");
+    let data = serde_json::to_vec(&untagged)?;
+    let features = import_osm_geojson(&data, &source(), &crs())?;
+    for seed in 0..32 {
+        let meshes = generate_building_volumes_with_origin(&features, &source(), seed, origin)?;
+        if meshes[0].parameters["roof_shape"] == "flat" {
+            assert_eq!(meshes[0].parameters["roof_height_m"], "0.000");
+            assert!(meshes[0].parameters["roof_height_source"].contains("not_applied"));
+            return Ok(());
+        }
+    }
+    panic!("no flat inferred roof found in seed range");
+}

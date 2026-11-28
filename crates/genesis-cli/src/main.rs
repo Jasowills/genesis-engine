@@ -253,27 +253,52 @@ fn register_layer_objects(
 }
 
 /// Write a JSON document atomically inside the project, refusing symlinks.
-fn write_project_json(
-    project: &Path,
-    relative: &str,
-    value: &impl serde::Serialize,
-) -> Result<(), String> {
-    let target = project.join(relative);
-    assert_no_symlink(project, &target)?;
-    let directory = target.parent().ok_or("target has no parent")?;
-    std::fs::create_dir_all(directory).map_err(|e| e.to_string())?;
-    assert_no_symlink(project, &target)?;
-    let temporary = directory.join(format!(
-        ".{}.{}.tmp",
-        target
-            .file_name()
-            .and_then(|v| v.to_str())
-            .unwrap_or("file"),
-        std::process::id()
-    ));
-    let bytes = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
-    std::fs::write(&temporary, bytes).map_err(|e| e.to_string())?;
-    std::fs::rename(&temporary, &target).map_err(|e| e.to_string())
+/// Write several project JSON documents as one transaction: stage every
+/// temporary file first, then rename with rollback so a failure cannot leave
+/// the project half-updated.
+fn write_project_json_batch(project: &Path, documents: &[(&str, Vec<u8>)]) -> Result<(), String> {
+    let mut staged: Vec<(PathBuf, PathBuf, Option<Vec<u8>>)> = Vec::new();
+    for (index, (relative, bytes)) in documents.iter().enumerate() {
+        let target = project.join(relative);
+        assert_no_symlink(project, &target)?;
+        let directory = target.parent().ok_or("target has no parent")?;
+        std::fs::create_dir_all(directory).map_err(|e| e.to_string())?;
+        assert_no_symlink(project, &target)?;
+        let temporary = directory.join(format!(
+            ".{}.{}.{}.tmp",
+            target
+                .file_name()
+                .and_then(|v| v.to_str())
+                .unwrap_or("file"),
+            std::process::id(),
+            index
+        ));
+        std::fs::write(&temporary, bytes).map_err(|e| e.to_string())?;
+        let backup = std::fs::read(&target).ok();
+        staged.push((temporary, target, backup));
+    }
+    for (committed, (temporary, target, _)) in staged.iter().enumerate() {
+        if let Err(error) = std::fs::rename(temporary, target) {
+            for (rollback_target, rollback_bytes) in staged[..committed]
+                .iter()
+                .map(|(_, target, backup)| (target, backup))
+            {
+                match rollback_bytes {
+                    Some(bytes) => {
+                        let _ = std::fs::write(rollback_target, bytes);
+                    }
+                    None => {
+                        let _ = std::fs::remove_file(rollback_target);
+                    }
+                }
+            }
+            for (temporary, _, _) in &staged[committed..] {
+                let _ = std::fs::remove_file(temporary);
+            }
+            return Err(error.to_string());
+        }
+    }
+    Ok(())
 }
 
 fn metadata_path(project: &Path) -> PathBuf {
@@ -526,8 +551,19 @@ fn run(cli: Cli) -> Result<Value, String> {
             std::fs::write(&payload_target, serde_json::to_vec_pretty(&meshes).unwrap())
                 .map_err(|e| e.to_string())?;
             if let Some(world) = updated_world {
-                write_project_json(&project, "worlds/world.json", &world)?;
-                write_project_json(&project, "metadata/layer_sources.json", &layer_sources)?;
+                write_project_json_batch(
+                    &project,
+                    &[
+                        (
+                            "worlds/world.json",
+                            serde_json::to_vec_pretty(&world).map_err(|e| e.to_string())?,
+                        ),
+                        (
+                            "metadata/layer_sources.json",
+                            serde_json::to_vec_pretty(&layer_sources).map_err(|e| e.to_string())?,
+                        ),
+                    ],
+                )?;
             }
             Ok(ok(
                 "generate",

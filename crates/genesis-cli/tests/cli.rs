@@ -622,3 +622,53 @@ fn empty_world_layer_is_a_structured_error() {
     assert_eq!(error["error"]["kind"], "cli_error");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[cfg(unix)]
+#[test]
+fn failed_metadata_staging_does_not_partially_update_world() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = std::env::temp_dir().join(format!("genesis-cli-txn-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (project_s, layers) = prepare_project_with_layers(&root);
+    run(&[
+        "generate",
+        &project_s,
+        "42",
+        "--layers",
+        layers.to_str().unwrap(),
+    ]);
+    let project = std::path::Path::new(&project_s);
+    let world_before = std::fs::read(project.join("worlds/world.json")).unwrap();
+    let sources_before = std::fs::read(project.join("metadata/layer_sources.json")).unwrap();
+
+    std::fs::write(
+        layers.join("dem.json"),
+        std::fs::read_to_string(layers.join("dem.json"))
+            .unwrap()
+            .replace("Synthetic demonstration grid", "CHANGED DEM"),
+    )
+    .unwrap();
+    let metadata = project.join("metadata");
+    std::fs::set_permissions(&metadata, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_genesis"))
+        .args([
+            "generate",
+            &project_s,
+            "42",
+            "--layers",
+            layers.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    std::fs::set_permissions(&metadata, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(!output.status.success());
+    assert_eq!(
+        std::fs::read(project.join("worlds/world.json")).unwrap(),
+        world_before
+    );
+    assert_eq!(
+        std::fs::read(project.join("metadata/layer_sources.json")).unwrap(),
+        sources_before
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}

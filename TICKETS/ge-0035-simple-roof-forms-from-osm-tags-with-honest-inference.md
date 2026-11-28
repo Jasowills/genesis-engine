@@ -84,3 +84,4 @@ GitHub issue: **#35** — https://github.com/Jasowills/genesis-engine/issues/35
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.
 - 2026-11-28: Independent confirmation APPROVED with schematic-roof limitation; ticket marked verified.
 - 2026-11-28: Third adversarial audit — roof:angle now parsed as degrees with a <90 bound; invalid angles cannot invert roofs; flat roofs no longer claim a sourced height was applied; regression tests added.
+- 2026-11-28: Third audit residual — inferred flat roofs also never claim sourced height/angle was applied; regression test added.
