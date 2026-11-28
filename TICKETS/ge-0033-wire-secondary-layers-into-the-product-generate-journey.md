@@ -3,9 +3,9 @@ id: GE-0033
 title: Wire secondary layers into the product generate journey
 type: feature
 priority: P1
-status: in-review
+status: verified
 milestone: M4
-labels: [type:feature, priority:P1, status:in-review, area:geometry]
+labels: [type:feature, priority:P1, status:verified, area:geometry]
 depends_on: [GE-0028, GE-0030, GE-0022]
 blocks: []
 created: 2026-11-28
@@ -78,7 +78,8 @@ GitHub issue: **#33** — https://github.com/Jasowills/genesis-engine/issues/33
 - `cargo test --workspace --locked` → **135 passed, 0 failed** (10 CLI tests incl. 2 new layer tests: 7 meshes with layers and denied-source failure without payload overwrite). `cargo clippy --workspace --locked --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean.
 - Product harness on the shipped CLI: 7 meshes / 30 triangles, 0 degenerate, 0 downward, all finite; GLB parses with 7 meshes / 30 triangles and `genesis` extras; `deterministic_regeneration: true`; scene reports 7 selectable nodes including terrain and vegetation.
 - Layer sources are persisted in `metadata/layer_sources.json` and registered in World IR, so export accepts them and Studio makes layer nodes selectable.
-- Reviewer result: pending independent review.
+- Reviewer result: first pass `CHANGES_REQUESTED` (tautological determinism check, stale verdict counts and wording, label sync); all corrected in `b78660b`; final confirmation **`APPROVED`** (session `ses_de0a7ac48ffeMod6PPHzBO8ltO`).
 
 ## Changelog
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.
+- 2026-11-28: Independent confirmation APPROVED; ticket marked verified.

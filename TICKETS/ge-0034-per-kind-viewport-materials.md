@@ -5,7 +5,7 @@ type: feature
 priority: P2
 status: ready
 milestone: M4
-labels: [type:feature, priority:P2, status:ready, area:viewport]
+labels: [type:feature, priority:P2, status:in-review, area:viewport]
 depends_on: [GE-0016]
 blocks: []
 created: 2026-11-28
@@ -41,10 +41,10 @@ Distinct, honest display colours make the generated world legible without textur
 Small tracer-bullet slice; keep existing versioned contracts and lawful-source gate. No proprietary or uncached visual assets.
 
 ## Acceptance criteria
-- [ ] Four distinct colours for four kinds
-- [ ] Selection colour still distinguishable
-- [ ] No GLB extras or provenance change
-- [ ] Existing snapshot and Studio tests remain green
+- [x] Four distinct colours for four kinds
+- [x] Selection colour still distinguishable
+- [x] No GLB extras or provenance change
+- [x] Existing snapshot and Studio tests remain green
 
 ## Test plan
 - Unit: Vitest palette test; Integration: Studio component tests
@@ -73,7 +73,11 @@ Proceed only after blockers are verified; evidence and independent review requir
 ## Verification evidence
 
 GitHub issue: **#34** — https://github.com/Jasowills/genesis-engine/issues/34
-Commands, output summaries, fixture references and reviewer result to be recorded here when the ticket is implemented. No claim of completion without an independent reviewer.
+- Files: `apps/studio/src/palette.ts`, `palette.test.tsx`, `Scene.tsx` (`displayColour(node.kind, selected)`).
+- `cargo test --workspace --locked` → 135 passed, 0 failed; `cargo clippy --workspace --locked --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean.
+- `cd apps/studio && npm test` → 3 files, **16 passed** (2 new palette tests: four distinct kind colours, selection colour); `npx tsc --noEmit` clean.
+- Presentation policy stays in the UI per ADR-0003; no Core, GLB or provenance change; no textures or lighting claim.
+- Reviewer result: pending independent review.
 
 ## Changelog
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.

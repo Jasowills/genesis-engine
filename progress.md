@@ -66,8 +66,8 @@ GE-0001 — environment/workflow records (re-verified commands, skill provenance
 None.
 
 ## In-review tickets
-GE-0033 — secondary layers wired into product generate (7 meshes; independent review pending, issue #33).
-GE-0034 — per-kind viewport materials (issue #34, ready).
+GE-0033 — secondary layers wired into product generate (7 meshes; independent confirmation `APPROVED`).
+GE-0034 — per-kind viewport materials (16 Studio tests; independent review pending, issue #34).
 GE-0035 — simple roof forms (issue #35, ready).
 GE-0036 — fit camera to scene bounds (issue #36, ready).
 
