@@ -161,7 +161,8 @@ pub fn export_glb(
                     "evidence": mesh.evidence,
                     "source_object_ids": mesh.source_object_ids.iter().map(|id| id.to_string()).collect::<Vec<_>>(),
                     "origin_lon_lat": mesh.origin_lon_lat,
-                    "provenance": mesh.provenance
+                    "provenance": mesh.provenance,
+                    "parameters": mesh.parameters
                 }
             }
         }));

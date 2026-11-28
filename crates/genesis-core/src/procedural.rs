@@ -208,6 +208,11 @@ fn roof_for(feature: &OsmFeature, seed: u64, height: f64) -> (RoofShape, f64, St
         .get("roof:height")
         .and_then(|value| value.parse::<f64>().ok())
         .filter(|value| value.is_finite() && *value > 0.0);
+    let sourced_angle = feature
+        .tags
+        .get("roof:angle")
+        .and_then(|value| value.parse::<f64>().ok())
+        .filter(|value| value.is_finite() && *value > 0.0);
     if tagged.is_none() {
         let mut rng = object_rng(seed, &format!("{}:roof", feature.source_feature_id));
         let inferred = match rng.random_range(0..4) {
@@ -216,17 +221,35 @@ fn roof_for(feature: &OsmFeature, seed: u64, height: f64) -> (RoofShape, f64, St
             3 => RoofShape::Pyramidal,
             _ => RoofShape::Flat,
         };
-        let inferred_height = (height * 0.25).max(1.0);
+        let inferred_height = sourced_angle
+            .map(|angle| (height / 2.0) * (angle / 2.0).tan())
+            .unwrap_or((height * 0.25).max(1.0));
+        let source = if sourced_angle.is_some() {
+            "osm:roof:angle"
+        } else if sourced_height.is_some() {
+            "osm:roof:height"
+        } else {
+            "procedural:seeded"
+        };
         return (
             inferred,
-            inferred_height,
-            "procedural:seeded".to_string(),
-            "inferred".to_string(),
+            inferred_height.max(0.1),
+            source.to_string(),
+            if sourced_angle.is_some() || sourced_height.is_some() {
+                "sourced"
+            } else {
+                "inferred"
+            }
+            .to_string(),
         );
     }
-    let roof_height = sourced_height.unwrap_or(height * 0.25);
+    let roof_height = sourced_height
+        .or_else(|| sourced_angle.map(|angle| (height / 2.0) * (angle / 2.0).tan()))
+        .unwrap_or(height * 0.25);
     let source = if sourced_height.is_some() {
         "osm:roof:height"
+    } else if sourced_angle.is_some() {
+        "osm:roof:angle"
     } else {
         "procedural:height*0.25"
     };
@@ -431,8 +454,21 @@ pub fn generate_building_volumes_with_origin(
         parameters.insert("height_source".to_string(), height_source);
         parameters.insert("roof_shape".to_string(), roof_shape.as_str().to_string());
         parameters.insert("roof_height_m".to_string(), format!("{roof_height:.3}"));
-        parameters.insert("roof_height_source".to_string(), roof_height_source);
-        parameters.insert("roof_source_kind".to_string(), roof_source_kind);
+        parameters.insert("roof_height_source".to_string(), roof_height_source.clone());
+        if let Some(angle) = feature.tags.get("roof:angle") {
+            parameters.insert("roof_angle".to_string(), angle.clone());
+        }
+        parameters.insert("roof_source_kind".to_string(), roof_source_kind.clone());
+        let mut provenance = provenance_for(source, feature, seed);
+        provenance.derivation_chain.push(format!(
+            "roof:shape={}:{}",
+            roof_shape.as_str(),
+            roof_source_kind
+        ));
+        provenance.derivation_chain.push(format!(
+            "roof:height={}:{roof_height:.3}",
+            roof_height_source
+        ));
         output.push(GeneratedGeometry {
             asset_id: crate::derive_id(
                 "mesh",
@@ -449,7 +485,7 @@ pub fn generate_building_volumes_with_origin(
             generator_version: GENERATOR_VERSION.to_string(),
             origin_lon_lat: [origin_lon, origin_lat],
             source_object_ids: vec![source_object_id(source, feature)],
-            provenance: provenance_for(source, feature, seed),
+            provenance,
             parameters,
         });
     }

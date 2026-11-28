@@ -77,6 +77,6 @@ Local ticket files are authoritative until Phase 7 approval. After approval, pub
 | GE-0033 | [#33](https://github.com/Jasowills/genesis-engine/issues/33) | Wire secondary layers into the product generate journey | feature | P1 | M4 | verified | [GE-0028, GE-0030, GE-0022] |
 | GE-0034 | [#34](https://github.com/Jasowills/genesis-engine/issues/34) | Per-kind viewport materials | feature | P2 | M4 | in-review | [GE-0016] |
 | GE-0035 | [#35](https://github.com/Jasowills/genesis-engine/issues/35) | Simple roof forms from OSM tags with honest inference | feature | P2 | M4 | in-review | [GE-0015] |
-| GE-0036 | [#36](https://github.com/Jasowills/genesis-engine/issues/36) | Fit viewport camera to generated scene bounds | feature | P2 | M4 | ready | [GE-0016, GE-0033] |
+| GE-0036 | [#36](https://github.com/Jasowills/genesis-engine/issues/36) | Fit viewport camera to generated scene bounds | feature | P2 | M4 | in-progress | [GE-0016, GE-0033] |
 
 Statuses in this index are generated from each ticket's frontmatter. GitHub has no `status:verified` label; locally `verified` tickets carry `status:ready` (green) on GitHub, meaning accepted/done rather than awaiting work.

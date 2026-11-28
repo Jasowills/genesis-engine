@@ -267,6 +267,85 @@ fn cross_feature_way_junction_limitation_is_documented() -> CoreResult<()> {
     Ok(())
 }
 
+fn roof_fixture_with(shape: &str, height: Option<&str>, angle: Option<&str>) -> Vec<u8> {
+    let mut value: serde_json::Value = serde_json::from_slice(FIXTURE).unwrap();
+    let properties = &mut value["features"][0]["properties"];
+    properties["roof:shape"] = serde_json::json!(shape);
+    if let Some(value) = height {
+        properties["roof:height"] = serde_json::json!(value);
+    }
+    if let Some(value) = angle {
+        properties["roof:angle"] = serde_json::json!(value);
+    }
+    serde_json::to_vec(&value).unwrap()
+}
+
+#[test]
+fn roof_shapes_have_pinned_geometry_vectors() -> CoreResult<()> {
+    use genesis_core::generate_building_volumes_with_origin;
+    let origin = [3.348, 6.5985];
+    let expected: [(&str, usize, usize, f64); 4] = [
+        ("flat", 8, 10, 12.0),
+        ("gabled", 12, 18, 13.0),
+        ("hipped", 12, 18, 13.0),
+        ("pyramidal", 9, 12, 13.0),
+    ];
+    for (shape, vertex_count, index_count, max_z) in expected {
+        let data = roof_fixture_with(shape, Some("1"), None);
+        let features = import_osm_geojson(&data, &source(), &crs())?;
+        let meshes = generate_building_volumes_with_origin(&features, &source(), 42, origin)?;
+        let mesh = &meshes[0];
+        assert_eq!(mesh.parameters["roof_shape"], shape);
+        assert_eq!(mesh.vertices.len(), vertex_count, "{shape} vertex count");
+        assert_eq!(
+            mesh.indices.len() / 3,
+            index_count,
+            "{shape} triangle count"
+        );
+        let top_z = mesh
+            .vertices
+            .iter()
+            .map(|v| v[2])
+            .fold(f64::NEG_INFINITY, f64::max);
+        assert!((top_z - max_z).abs() < 1e-6, "{shape} top z: {top_z}");
+        // Upward-facing top-cap triangles must not face downward.
+        let downward = mesh
+            .indices
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .filter(|tri| {
+                let a = mesh.vertices[tri[0] as usize];
+                let b = mesh.vertices[tri[1] as usize];
+                let c = mesh.vertices[tri[2] as usize];
+                (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < -1e-9
+            })
+            .count();
+        assert_eq!(downward, 0, "{shape} downward faces");
+        genesis_core::verify_mesh(mesh)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn roof_angle_and_height_without_shape_are_recorded() -> CoreResult<()> {
+    use genesis_core::generate_building_volumes_with_origin;
+    let origin = [3.348, 6.5985];
+    let data = roof_fixture_with("gabled", None, Some("45"));
+    let features = import_osm_geojson(&data, &source(), &crs())?;
+    let meshes = generate_building_volumes_with_origin(&features, &source(), 42, origin)?;
+    assert_eq!(meshes[0].parameters["roof_angle"], "45");
+    assert_eq!(meshes[0].parameters["roof_height_source"], "osm:roof:angle");
+    assert!(
+        meshes[0]
+            .provenance
+            .derivation_chain
+            .iter()
+            .any(|s| s.contains("roof:shape=gabled:sourced"))
+    );
+    Ok(())
+}
+
 #[test]
 fn roof_shapes_are_golden_and_honestly_sourced() -> CoreResult<()> {
     use genesis_core::generate_building_volumes_with_origin;

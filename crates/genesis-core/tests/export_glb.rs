@@ -187,3 +187,30 @@ fn export_rejects_report_data_mismatch_and_unregistered_mesh_source() -> CoreRes
     ));
     Ok(())
 }
+
+#[test]
+fn roof_provenance_survives_glb_export() -> CoreResult<()> {
+    let mut m = mesh();
+    m.parameters
+        .insert("roof_shape".to_string(), "gabled".to_string());
+    m.parameters
+        .insert("roof_source_kind".to_string(), "sourced".to_string());
+    m.provenance
+        .derivation_chain
+        .push("roof:shape=gabled:sourced".to_string());
+    let w = world();
+    let report = validate_world(&w, QualityProfile::Preview, &[m.clone()], false, "test-1.0");
+    let exported = export_glb(&[m], &w, &[source()], &report)?;
+    let imported = import_glb(&exported.bytes)?;
+    let extras = &imported.provenance[0];
+    assert_eq!(extras["parameters"]["roof_shape"], "gabled");
+    assert_eq!(extras["parameters"]["roof_source_kind"], "sourced");
+    assert!(
+        extras["provenance"]["derivation_chain"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry.as_str() == Some("roof:shape=gabled:sourced"))
+    );
+    Ok(())
+}

@@ -3,9 +3,9 @@ id: GE-0036
 title: Fit viewport camera to generated scene bounds
 type: feature
 priority: P2
-status: ready
+status: in-progress
 milestone: M4
-labels: [type:feature, priority:P2, status:ready, area:studio]
+labels: [type:feature, priority:P2, status:in-progress, area:studio]
 depends_on: [GE-0016, GE-0033]
 blocks: []
 created: 2026-11-28
@@ -23,9 +23,9 @@ Users see every generated object framed with margin, from data rather than a mag
 
 ## Scope
 ### Included
-- Pure scene_bounds(nodes) in genesis-studio covering translation plus all mesh vertices
+- Pure sceneBounds(nodes) in the Studio UI covering translation plus all mesh vertices
 - Compute camera distance/fov from bounds in Scene.tsx
-- Rust unit test covering every vertex and empty scenes
+- Vitest unit test covering every vertex and empty scenes
 
 ### Excluded
 - User camera controls
@@ -46,7 +46,7 @@ Small tracer-bullet slice; keep existing versioned contracts and lawful-source g
 - [ ] Existing selection/render tests remain green
 
 ## Test plan
-- Unit: Rust bounds test; Integration: Studio component tests
+- Unit: Vitest bounds test; Integration: Studio component tests
 - Platform coverage: three-OS CI matrix
 
 ## Security / licensing / data considerations
