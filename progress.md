@@ -4,7 +4,7 @@
 Phase 8 owner checkpoint approved; M1–M4 dependency-ready work implemented and independently reviewed. M5 release work awaits owner decisions.
 
 ## Current milestone
-M4 — 33 verified, 1 in review (GE-0036), 1 deferred (GE-0031), 1 declined (GE-0032). Visual fidelity improved with layers, per-kind materials, simple roofs and fitted camera; assets remain schematic, not map-like.
+M4 — 34 verified, 1 deferred, 1 declined. Visual fidelity improved with layers, per-kind materials, simple roofs and fitted camera; assets remain schematic, not map-like.
 
 ## Current objective
 No dependency-ready implementation work remains. Each code-changing ticket passed tests, lint, formatting and independent review before `verified`. No release, publication, purchase or deployment without owner approval.
@@ -78,7 +78,7 @@ GE-0031 — target engine export fixtures: **owner-deferred** (D-034); no engine
 GE-0032 — signed release/auto-update: **owner declined** (D-022); closed as declined, no purchase or pipeline.
 
 ## Ready next tickets
-None. 33 tickets verified. GE-0031 is deferred; GE-0032 is declined; no manual action or spend is pending. GE-0005 retains only the documented p1 limitation and unmeasured component overhead.
+None. 34 tickets verified. GE-0031 is deferred; GE-0032 is declined; no manual action or spend is pending. GE-0005 retains only the documented p1 limitation and unmeasured component overhead.
 
 ## Current architecture snapshot
 Accepted Core-centric shape: 12 components (C1–C12) and seams S1–S12 in `ARCHITECTURE.md`. Implemented so far: Rust workspace with three crates — `crates/genesis-core`, `crates/genesis-cli` (portable project model, versioned World IR with stable IDs/provenance/f64 local frames/v1↔v2 migrations, lawful-source gate, geospatial import, procedural geometry, structural validation, GLB export) and `crates/genesis-studio` (Core-backed scene snapshots, optional Tauri command wrappers) plus the React shell in `apps/studio`. No Tauri window has been visually verified; a headless CLI (`crates/genesis-cli`), worker/plugin/AI/optimization **contracts** (no process execution, real model inference, codec binaries or game-engine integration), plus a pinned Blender round-trip fixture.
@@ -114,7 +114,7 @@ Local host is Intel macOS only; cross-platform claims need CI evidence. Wasmtime
 4. `engineering/WORKFLOW.md`, `ENVIRONMENT_REPORT.md`, `SECURITY_MODEL.md`
 
 ## Exact next action
-Product-level E2E and asset-quality review completed (`docs/product/E2E_QUALITY_VERDICT.md`); visual fidelity is explicitly partial and schematic. No action required: 33 tickets verified, GE-0031 deferred and GE-0032 declined by owner. Any future ticket must still pass tests, lint, formatting and independent review before `verified`. GitHub: https://github.com/Jasowills/genesis-engine, branch `main`, 36 issues.
+Product-level E2E and asset-quality review completed (`docs/product/E2E_QUALITY_VERDICT.md`); visual fidelity is explicitly partial and schematic. No action required: 34 tickets verified, GE-0031 deferred and GE-0032 declined by owner. Any future ticket must still pass tests, lint, formatting and independent review before `verified`. GitHub: https://github.com/Jasowills/genesis-engine, branch `main`, 36 issues.
 
 ## Session handoff notes
 Server restarted on 2026-11-27 during research; two subagent sessions were resumed and all durable files survived. Foundation implementation is complete; no release, publication or purchase without owner approval. Do not create further public artefacts beyond D-027. Never print tokens or commit secrets, restricted data or large model weights. Maintain this file and ticket states after every verified unit of work.

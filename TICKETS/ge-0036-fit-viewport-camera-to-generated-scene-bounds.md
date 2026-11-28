@@ -3,9 +3,9 @@ id: GE-0036
 title: Fit viewport camera to generated scene bounds
 type: feature
 priority: P2
-status: in-review
+status: verified
 milestone: M4
-labels: [type:feature, priority:P2, status:in-review, area:studio]
+labels: [type:feature, priority:P2, status:verified, area:studio]
 depends_on: [GE-0016, GE-0033]
 blocks: []
 created: 2026-11-28
@@ -77,7 +77,8 @@ GitHub issue: **#36** — https://github.com/Jasowills/genesis-engine/issues/36
 - First review `CHANGES_REQUESTED`: default R3F camera had `far: 1000` (scene clipped) and no `lookAt` (off-centre scenes invisible). Fixed with data-derived `near/far`, `onCreated` lookAt target, and a projection test; re-review pending.
 - `cargo test --workspace --locked` → **139 passed, 0 failed**; `cargo clippy --workspace --locked --all-targets -- -D warnings` clean; `cargo fmt --all -- --check` clean.
 - Camera is derived from scene bounds and transforms; no hard-coded viewport constant remains for loaded scenes. No WebGL capability change.
-- Reviewer result: first pass `CHANGES_REQUESTED`; clipping-planes and lookAt fixes applied, re-review pending.
+- Reviewer result: first pass `CHANGES_REQUESTED` (far-plane clipping, missing lookAt, tautological test); all fixed; final confirmation **`APPROVED`** (session `ses_ddd81d65fffeg8WND2Cy3lQuh2`).
 
 ## Changelog
 - 2026-11-28: Ticket created from the product visual-fidelity review and owner approval to proceed.
+- 2026-11-28: Independent confirmation APPROVED; ticket marked verified.
